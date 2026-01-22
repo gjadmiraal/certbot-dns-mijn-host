@@ -149,12 +149,6 @@ class TestMijnHostClient(unittest.TestCase):
             {
                 "type": "TXT",
                 "name": "test.",
-                "value": "old_content",
-                "ttl": 1800,
-            },
-            {
-                "type": "TXT",
-                "name": "test.",
                 "value": "test_content",
                 "ttl": 3600,
             },

@@ -125,17 +125,21 @@ class MijnHostClient(object):
         self, domain: str, record_name: str, record_content: str, ttl: int
     ):
         records, base_domain = self.get_txt_records_and_base_domain(domain)
-        new_record = {
-            "type": "TXT",
-            "name": record_name + ".",
-            "value": record_content,
-            "ttl": ttl,
-        }
+        new_record_name = record_name + "."
 
-        if new_record in records:
-            return
+        for record in records:
+            if record.get("type") == "TXT" and record.get("name") == new_record_name:
+                record["value"] = record_content
+                record["ttl"] = ttl
+                break
+        else:
+            records.append({
+                "type": "TXT",
+                "name": new_record_name,
+                "value": record_content,
+                "ttl": ttl,
+            })
 
-        records.append(new_record)
         self.update_records(base_domain, records)
 
     def del_txt_record(
