@@ -119,6 +119,53 @@ class TestMijnHostClient(unittest.TestCase):
         with self.assertRaises(errors.PluginError):
             self.client.get_records(self.domain)
 
+    @patch("requests.put")
+    @patch("requests.get")
+    def test_add_txt_record_override(self, mock_get, mock_put):
+        base_domain_get_response = MagicMock(spec=requests.Response)
+        base_domain_get_response.status_code = 200
+        base_domain_get_response.json.return_value = {
+            "data": {
+                "records": [
+                    {
+                        "type": "TXT",
+                        "name": "test.",
+                        "value": "old_content",
+                        "ttl": 1800,
+                    }
+                ]
+            }
+        }
+        mock_get.return_value = base_domain_get_response
+
+        mock_put_response = MagicMock(spec=requests.Response)
+        mock_put_response.status_code = 200
+        mock_put_response.json.return_value = {"success": True}
+        mock_put.return_value = mock_put_response
+
+        self.client.add_txt_record(self.domain, "test", "test_content", 3600)
+
+        expected_records = [
+            {
+                "type": "TXT",
+                "name": "test.",
+                "value": "old_content",
+                "ttl": 1800,
+            },
+            {
+                "type": "TXT",
+                "name": "test.",
+                "value": "test_content",
+                "ttl": 3600,
+            },
+        ]
+
+        mock_put.assert_called_once_with(
+            urllib.parse.urljoin(BASE_URL, f"domains/{self.domain}/dns"),
+            headers=self.headers,
+            data=json.dumps({"records": expected_records}),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
